@@ -84,7 +84,8 @@ https://raw.githubusercontent.com/SenreySong/substore-scripts/main/sing-box/subs
 - **IPv6**：完全沿用模板，脚本不改写 DNS 解析策略、Fake-IP 地址范围、TUN 地址或 IPv6 路由排除项。
 - 中国域名 / IP 分流完全由模板管理，脚本不再注入或改写；私有 IP / 私有域名规则同样由模板管理。
 - 原生 API、Dashboard、认证和访问控制完全沿用模板。
-- **TUN / mixed 入站、DNS 解析链和默认解析器**完全按 1.15 模板，不再删除 `stack`、改写监听地址或重复注入 DNS 劫持规则；旧字段应在模板中完成迁移。
+- **TUN / mixed 入站**：删除所有 `tun` 入站的 `stack`；仅将 `mixed` 入站的 `listen: "127.0.0.1"` 改为 `"0.0.0.0"`，其他监听地址及字段保持模板原值。`0.0.0.0` 会监听所有 IPv4 网络接口，请按需通过防火墙限制访问。
+- **DNS 解析链和默认解析器**保持 1.15 模板原值，不重复注入 DNS 劫持规则；旧字段应在模板中完成迁移。
 - 不再自动创建或归一化 `Direct` / `Block` 出站，保留模板现有定义。
 - `route.final` 完全沿用模板，脚本不再创建 Final 策略组或改写最终出站；规则处理不再对模板规则分类或排序，保留模板开头连续的 DNS / 基础控制规则，脚本应用分流插入其后，模板其他规则保持原有顺序。
 - 不再写入 `interrupt_exist_connections`，原有值沿用模板；旧的 `interruptExistConnections` 参数不再生效。

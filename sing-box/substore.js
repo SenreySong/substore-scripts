@@ -58,6 +58,17 @@ async function operator(input, targetPlatform, context) {
   const config = parser.parse(input.$content);
   validateTemplate(config);
 
+  // 仅调整 TUN 协议栈字段和 mixed 的 IPv4 回环监听地址。
+  for (const inbound of Array.isArray(config.inbounds) ? config.inbounds : []) {
+    if (!inbound || typeof inbound !== "object") continue;
+    if (inbound.type === "tun") {
+      delete inbound.stack;
+    }
+    if (inbound.type === "mixed" && inbound.listen === "127.0.0.1") {
+      inbound.listen = "0.0.0.0";
+    }
+  }
+
   if (!Array.isArray(config.outbounds)) {
     config.outbounds = [];
   }
