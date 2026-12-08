@@ -58,15 +58,42 @@ async function operator(input, targetPlatform, context) {
   const config = parser.parse(input.$content);
   validateTemplate(config);
 
-  // 仅调整 TUN 协议栈字段和 mixed 的 IPv4 回环监听地址。
-  for (const inbound of Array.isArray(config.inbounds) ? config.inbounds : []) {
+  if (!Array.isArray(config.inbounds)) {
+    config.inbounds = [];
+  }
+
+  // TUN 不指定协议栈，原有 mixed 入站保持模板原值。
+  for (const inbound of config.inbounds) {
     if (!inbound || typeof inbound !== "object") continue;
     if (inbound.type === "tun") {
       delete inbound.stack;
     }
-    if (inbound.type === "mixed" && inbound.listen === "127.0.0.1") {
-      inbound.listen = "0.0.0.0";
+  }
+
+  // 单独提供局域网入口，重复处理配置时不重复添加相同监听。
+  const hasLanMixedInbound = config.inbounds.some(
+    (inbound) =>
+      inbound &&
+      inbound.type === "mixed" &&
+      inbound.listen === "0.0.0.0" &&
+      inbound.listen_port === 7899,
+  );
+  if (!hasLanMixedInbound) {
+    const inboundTags = new Set(
+      config.inbounds.map((inbound) => inbound && inbound.tag).filter(Boolean),
+    );
+    let tag = "mixed-lan-in";
+    let suffix = 1;
+    while (inboundTags.has(tag)) {
+      tag = `mixed-lan-in-${suffix}`;
+      suffix += 1;
     }
+    config.inbounds.push({
+      type: "mixed",
+      tag,
+      listen: "0.0.0.0",
+      listen_port: 7899,
+    });
   }
 
   if (!Array.isArray(config.outbounds)) {
